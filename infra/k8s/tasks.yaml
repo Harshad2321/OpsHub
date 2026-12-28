@@ -16,8 +16,8 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: tasks
-          image: ghcr.io/harshad2321/opshub-tasks:main
-          imagePullPolicy: Always
+          image: opshub-tasks:local
+          imagePullPolicy: IfNotPresent
           ports: [{ name: http, containerPort: 3000 }]
           securityContext:
             runAsUser: 1000

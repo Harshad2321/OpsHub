@@ -1,4 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
+import { existsSync } from 'node:fs';
+
+if (existsSync('.env')) process.loadEnvFile('.env');
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -7,7 +10,7 @@ export default defineConfig({
   expect: { timeout: 8_000 },
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
-    baseURL: process.env.OPSHUB_URL ?? 'http://localhost:8090',
+    baseURL: process.env.OPSHUB_URL ?? `http://localhost:${process.env.OPSHUB_PORT ?? '8090'}`,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },

@@ -1,5 +1,6 @@
 import { parseEnv } from 'node:util';
 import { readFile } from 'node:fs/promises';
+import { setTimeout as delay } from 'node:timers/promises';
 
 const local = await readFile(new URL('../.env', import.meta.url), 'utf8').then(parseEnv).catch(() => ({}));
 const env = { ...local, ...process.env };
@@ -14,12 +15,32 @@ async function request(path, payload) {
   if (payload) headers.set('Content-Type', 'application/json');
   const response = await fetch(new URL(path, origin), {
     headers, method: payload ? 'POST' : 'GET', body: payload ? JSON.stringify(payload) : undefined,
+    signal: AbortSignal.timeout(5000),
   });
-  if (!response.ok) throw new Error(`Seed request ${path} failed with HTTP ${response.status}.`);
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw Object.assign(new Error(`Seed request ${path} failed with HTTP ${response.status}.`), {
+      status: response.status,
+    });
+  }
   return response.json();
 }
 
-({ token } = await request('/api/auth/login', { email: ADMIN_EMAIL, password: ADMIN_PASSWORD }));
+for (let attempt = 1; attempt <= 20; attempt += 1) {
+  try {
+    if (!token) {
+      ({ token } = await request('/api/auth/login', { email: ADMIN_EMAIL, password: ADMIN_PASSWORD }));
+    }
+    await request('/api/work/public/status');
+    break;
+  } catch (error) {
+    const starting = !error.status || [502, 503, 504].includes(error.status) ||
+      (error.status === 401 && attempt < 5);
+    if (!starting || attempt === 20) throw error;
+    if (attempt === 1) console.log('Waiting for the local OpsHub services to start…');
+    await delay(1000);
+  }
+}
 const boards = await request('/api/work/boards');
 const samples = [
   {

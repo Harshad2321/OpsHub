@@ -16,8 +16,8 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: auth
-          image: ghcr.io/harshad2321/opshub-auth:main
-          imagePullPolicy: Always
+          image: opshub-auth:local
+          imagePullPolicy: IfNotPresent
           ports: [{ name: http, containerPort: 8080 }]
           securityContext:
             runAsUser: 10001

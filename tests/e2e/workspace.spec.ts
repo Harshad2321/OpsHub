@@ -1,10 +1,18 @@
 import { randomUUID } from 'node:crypto';
+import { once } from 'node:events';
+import { createServer } from 'node:http';
 import { expect, test } from '@playwright/test';
 import type { APIRequestContext, Page } from '@playwright/test';
 
-const adminEmail = process.env.ADMIN_EMAIL ?? 'admin@opshub.test';
-const adminPassword = process.env.ADMIN_PASSWORD ?? 'local-admin-password';
-const inviteCode = process.env.SIGNUP_CODE ?? 'local-workspace';
+function required(name: 'ADMIN_EMAIL' | 'ADMIN_PASSWORD') {
+  const value = process.env[name];
+  if (!value) throw new Error(`Set ${name} in .env before running browser tests. See .env.example.`);
+  return value;
+}
+
+const adminEmail = required('ADMIN_EMAIL');
+const adminPassword = required('ADMIN_PASSWORD');
+const inviteCode = process.env.SIGNUP_CODE ?? '';
 const loginBody = { email: adminEmail, password: adminPassword };
 
 async function token(request: APIRequestContext) {
@@ -126,15 +134,30 @@ test('creates a member, blocks admin access, then promotes the member and record
   }
 });
 
-test('renders the anonymous widget and its separate iframe view', async ({ page, request }) => {
+test('renders the anonymous widget and embeds its badge on another origin', async ({ page, request }) => {
   const response = await request.get('/api/work/public/status');
   expect(response.ok()).toBeTruthy();
   expect((await response.json()).completedToday).toEqual(expect.any(Number));
   await page.goto('/widget/');
   await expect(page.getByRole('heading', { name: 'Team status widget' })).toBeVisible();
   await expect(page.getByText(/\d+ tasks? completed today/)).toBeVisible();
-  await expect(page.getByLabel('HTML snippet')).toHaveValue(/<iframe.*widget\/\?embed=1/);
-  await page.goto('/widget/?embed=1');
-  await expect(page.getByText(/\d+ tasks? completed today/)).toBeVisible();
-  await expect(page.getByRole('heading')).toHaveCount(0);
+  const snippet = page.getByLabel('HTML snippet');
+  await expect(snippet).toHaveValue(/<iframe.*widget\/\?embed=1/);
+  const html = await snippet.inputValue();
+  const embedHost = createServer((_request, response) => {
+    response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    response.end(html);
+  });
+  try {
+    embedHost.listen(0, '127.0.0.1');
+    await once(embedHost, 'listening');
+    const address = embedHost.address();
+    if (!address || typeof address === 'string') throw new Error('Could not open the local widget host.');
+    await page.goto(`http://localhost:${address.port}/`);
+    const frame = page.frameLocator('iframe[title="OpsHub team status"]');
+    await expect(frame.getByText(/\d+ tasks? completed today/)).toBeVisible();
+    await expect(frame.getByRole('heading')).toHaveCount(0);
+  } finally {
+    await new Promise<void>(resolve => embedHost.close(() => resolve()));
+  }
 });

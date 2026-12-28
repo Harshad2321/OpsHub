@@ -7,11 +7,13 @@ target/
 .venv/
 __pycache__/
 .pytest_cache/
+.ruff_cache/
 .coverage
 coverage/
 playwright-report/
 test-results/
-.vercel/
+coverage.xml
+*.tsbuildinfo
 .angular/
 *.local.log
 infra/k8s/production.env

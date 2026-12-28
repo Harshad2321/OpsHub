@@ -15,7 +15,7 @@ Line coverage measures the unit suites. The browser integration runs exercise ap
 
 ## Browser integration
 
-All six Playwright tests passed against the Compose stack. Chromium ran at 1440 × 900 and Firefox at 390 × 844. Each ran the board and task lifecycle with a second live session, role-based admin access and audit delivery, and the anonymous widget and iframe. The dashboard had no document-level horizontal overflow at either width in the visual check.
+All six Playwright runs passed against the Compose stack. Chromium ran at 1440 × 900 and Firefox at 390 × 844. Each ran the board and task lifecycle with a second live session, role-based admin access and audit delivery, and the anonymous widget embedded in an iframe on a separate test origin. The dashboard had no document-level horizontal overflow at either width in the visual check.
 
 ## Local performance measurements
 
@@ -31,12 +31,6 @@ docker compose exec -T mongo mongosh --quiet --file /dev/stdin < scripts/benchma
 
 In PowerShell, pipe `Get-Content -Raw scripts/benchmark-index.js` into the same `docker compose exec` command.
 
-## Delivery status
+## Container and manifest checks
 
-| Surface | Verified local URL | Public URL |
-| --- | --- | --- |
-| Dashboard | [localhost:8090/app/](http://localhost:8090/app/) | Pending hosting |
-| Admin | [localhost:8090/admin/](http://localhost:8090/admin/) | Pending hosting |
-| Widget | [localhost:8090/widget/](http://localhost:8090/widget/) | Pending hosting |
-
-The Kubernetes base rendered locally with six Deployments and six Services. Cluster validation, public deployment, and the AWS ECR release remain pending.
+Docker Compose starts all six applications with PostgreSQL, MongoDB, Redis, and the local gateway. The Kubernetes reference renders six Deployments, six Services, and a TLS Ingress through Kustomize. See [Kubernetes reference](kubernetes.md) for the scope of the manifest check.

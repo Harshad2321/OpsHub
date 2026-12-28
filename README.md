@@ -1,6 +1,34 @@
 # OpsHub
 
-OpsHub is an operations workspace for teams that need to triage work, coordinate handoffs, and see what changed during a shift. Boards organize tasks into Queued, In progress, In review, and Completed. The dashboard combines a shared task board, live activity, and team metrics. Administrators have a separate interface for roles, account status, and audit history.
+OpsHub is a real-time operations workspace for triaging tasks, coordinating shift handoffs, and reviewing team performance. A React dashboard, Angular admin console, and embeddable Vue widget share one local URL. Java, Node.js, and Python services communicate over REST, with Redis Pub/Sub carrying task events.
+
+[Run the demo](#run-locally) · [Embed the widget](#embed-the-widget) · [Architecture](#architecture) · [Verification and benchmarks](docs/verification.md)
+
+## Status
+
+The local Docker Compose build is functional and verified end to end. Public hosting is pending. GitHub is the source for the project, its screenshots, and verification results.
+
+## Tech Stack
+
+| Component | Language and framework | Datastore |
+| --- | --- | --- |
+| [Authentication and users](services/auth) | Java · Spring Boot, Spring Security, Tomcat | PostgreSQL + Flyway |
+| [Tasks and activity](services/tasks) | JavaScript · Node.js, Express, Socket.IO | MongoDB; Redis Pub/Sub for events |
+| [Analytics](services/analytics) | Python · FastAPI | PostgreSQL and MongoDB reads; Redis event subscription |
+| [Dashboard](apps/dashboard) | TypeScript · React, Tailwind CSS | Backend REST and Socket.IO |
+| [Administration](apps/admin) | TypeScript · Angular | Backend REST |
+| [Status widget](apps/widget) | TypeScript · Vue 3 | Public read-only status endpoint |
+
+## Verification
+
+| Local verification | Result |
+| --- | --- |
+| Unit and browser tests | 35 unit tests and 6 Playwright tests across Chromium desktop and Firefox mobile |
+| GitHub Actions | [8 verification workflows](https://github.com/Harshad2321/OpsHub/actions) covering lint, tests, and container builds |
+| WebSocket delivery | 100 simultaneous clients received the same event, with 213 ms p95 delivery and zero disconnects |
+| MongoDB completion query | A compound index reduced documents examined from 30,000 to 60 in the synthetic benchmark |
+
+[Per-service coverage and benchmark method](docs/verification.md) · [Codex contributions and human-review status](docs/ai-contributions.md)
 
 ## Screenshots
 
@@ -16,26 +44,45 @@ OpsHub is an operations workspace for teams that need to triage work, coordinate
 
 ![OpsHub widget showing today's completed task count and the iframe embed snippet](docs/screenshots/widget.png)
 
-## Run locally
+## Run Locally
 
-Requirements are Docker Desktop with Compose and Node.js 22 or newer. Copy `.env.example` to `.env`, then run these commands from the repository root.
+Requirements are Docker with the Compose plugin and Node.js 22 or newer. Clone the repository and copy the localhost settings before starting the stack.
 
 ```sh
+git clone https://github.com/Harshad2321/OpsHub.git
+cd OpsHub
+cp .env.example .env
 docker compose up -d --build
 npm run seed
 ```
 
-Run the seed command once the task and authentication services are accepting requests. It adds two fictional operations boards and skips tasks already present by title. The local bootstrap admin is `admin@opshub.test` with password `local-admin-password`. Member signup uses invite code `local-workspace`. These values are for localhost.
+In PowerShell, use `Copy-Item .env.example .env` for the copy step. Compose starts the services and their data stores. The seed command waits for the APIs and adds two fictional boards. Use `ADMIN_EMAIL` and `ADMIN_PASSWORD` from your copied `.env` to sign in. The local member invite is set by `SIGNUP_CODE`.
 
-| Surface | Local URL | Purpose |
-| --- | --- | --- |
-| Dashboard | [localhost:8090/app/](http://localhost:8090/app/) | Boards, task editing, activity, analytics |
-| Admin | [localhost:8090/admin/](http://localhost:8090/admin/) | Users, role permissions, and audit log |
-| Widget | [localhost:8090/widget/](http://localhost:8090/widget/) | Public status badge with an iframe snippet |
+| Surface | Host port | Local URL | Purpose |
+| --- | ---: | --- | --- |
+| Dashboard | 8090 | [localhost:8090/app/](http://localhost:8090/app/) | Boards, task editing, activity, analytics |
+| Admin | 8090 | [localhost:8090/admin/](http://localhost:8090/admin/) | Users, role permissions, and audit log |
+| Widget | 8090 | [localhost:8090/widget/](http://localhost:8090/widget/) | Public status badge and iframe snippet |
 
 For a two-session demo, sign in to the same board in two browser tabs. Move a task to Completed in one tab. The other dashboard refreshes after the WebSocket event, the widget picks up the aggregate on its next poll, and Insights shows the latest team totals. In Admin, edit a member's role and verify the change in the audit log.
 
 `docker compose down` stops OpsHub while preserving local data volumes.
+
+## Embed the widget
+
+Open the [local widget](http://localhost:8090/widget/) and click **Copy embed code**. Paste the snippet into an HTML page or a site's custom HTML block. With Compose running, this example works in a browser on the same machine.
+
+```html
+<iframe
+  src="http://localhost:8090/widget/?embed=1"
+  title="OpsHub team status"
+  width="320"
+  height="94"
+  style="border:0;max-width:100%"
+></iframe>
+```
+
+The badge reads only the public completion count. It refreshes every 15 seconds and resets at midnight UTC.
 
 ## Architecture
 
@@ -63,24 +110,15 @@ flowchart LR
 
 **Three backend services and three separate frontend builds.** The route shell serves the builds on the same origin. Dashboard and Administration can reuse the bearer session within the same tab. The widget has an anonymous, read-only endpoint and a separate iframe view.
 
-| Component | Why this stack |
-| --- | --- |
-| Spring Boot on embedded Tomcat | Spring Security handles bearer JWTs and role enforcement. PostgreSQL and Flyway handle durable identities, unique emails, admin changes, and the user audit outbox. |
-| Express with Socket.IO | The workflow service keeps HTTP requests and persistent browser connections in the same process. MongoDB stores differently shaped activity documents alongside board and task state. |
-| FastAPI | Python owns metric computation and the read paths for two databases. Redis invalidates the snapshot and a 30-second refresh limit recovers from missed notifications. |
-| React, TypeScript, Tailwind | The dashboard has interactive task editing, filters, drag-and-drop stages, and live data. Typed API models and component composition keep those interactions local to the application. |
-| Angular, TypeScript | The administration surface has structured forms and tables for user management, account state, and audit review. Angular owns that application and its build. |
-| Vue 3 | The status badge is a small standalone app. An iframe isolates its styles and lets external sites embed it without framework dependencies. |
-
 ### Events, permissions, and metrics
 
 - Task and board mutations write state and activity together in a MongoDB transaction. The task service publishes pending activity to Redis and keeps the MongoDB event available for audit. Subscribers may see duplicate invalidations and recover from missed messages by reading current state. Use a MongoDB replica set.
 - User changes record an outbox row in the same Postgres transaction. Java retries delivery over authenticated internal REST. MongoDB upserts each event by the Postgres outbox ID.
 - Members read boards, create and edit tasks, and view activity and insights. Managers can also create, edit, and archive boards and archive tasks. Admins manage users and roles and view the full audit log. Account deactivation is soft delete. The service prevents removal of the last active admin.
-- JWTs expire after 15 minutes. Auth checks current account state, and Task and Analytics ask Auth to verify current privileges. Signup creates members, with a deployment-configured invite for shared access. Browser sessions are scoped to a tab.
+- JWTs expire after 15 minutes. Auth checks current account state, and Task and Analytics ask Auth to verify current privileges. Signup creates members using the shared workspace invite. Browser sessions are scoped to a tab.
 - Completion rate divides completed tasks by current tasks. Average time to close measures creation to the latest completion after reopening. Velocity groups current completed tasks across seven UTC calendar days. Archived tasks are excluded. The public widget exposes only the current day's completion count.
 
-## Testing and delivery
+## Testing and CI
 
 ```sh
 npm ci
@@ -94,4 +132,4 @@ npm run load -w opshub-tasks
 
 In `services/auth`, run `mvn -B checkstyle:check verify` with JDK 21. In `services/analytics`, install `requirements-dev.txt`, then run `ruff check .` and `pytest --cov=opshub`.
 
-GitHub Actions has one lint and test workflow for each backend and frontend, a Compose and Playwright integration workflow, and separate container image workflows for GHCR and AWS ECR. See [verification results](docs/verification.md), [deployment instructions](docs/deployment.md), and the [AI contribution record](docs/ai-contributions.md).
+GitHub Actions runs lint and unit tests for each component, browser tests against Docker Compose, and a build check for each Dockerfile. See the [CI runs](https://github.com/Harshad2321/OpsHub/actions), [verification results](docs/verification.md), [Kubernetes architecture reference](docs/kubernetes.md), and [AI contribution record](docs/ai-contributions.md).

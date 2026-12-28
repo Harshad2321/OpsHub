@@ -16,8 +16,8 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: admin
-          image: ghcr.io/harshad2321/opshub-admin:main
-          imagePullPolicy: Always
+          image: opshub-admin:local
+          imagePullPolicy: IfNotPresent
           ports: [{ name: http, containerPort: 8080 }]
           securityContext:
             runAsUser: 101
