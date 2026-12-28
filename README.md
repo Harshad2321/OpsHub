@@ -13,18 +13,19 @@ The local Docker Compose build is functional and verified end to end. Public hos
 | Component | Language and framework | Datastore |
 | --- | --- | --- |
 | [Authentication and users](services/auth) | Java · Spring Boot, Spring Security, Tomcat | PostgreSQL + Flyway |
-| [Tasks and activity](services/tasks) | JavaScript · Node.js, Express, Socket.IO | MongoDB; Redis Pub/Sub for events |
-| [Analytics](services/analytics) | Python · FastAPI | PostgreSQL and MongoDB reads; Redis event subscription |
+| [Tasks and activity](services/tasks) | JavaScript · Node.js, Express, Socket.IO | MongoDB and Redis Pub/Sub |
+| [Analytics](services/analytics) | Python · FastAPI | PostgreSQL and MongoDB reads, Redis event subscription |
 | [Dashboard](apps/dashboard) | TypeScript · React, Tailwind CSS | Backend REST and Socket.IO |
 | [Administration](apps/admin) | TypeScript · Angular | Backend REST |
 | [Status widget](apps/widget) | TypeScript · Vue 3 | Public read-only status endpoint |
 
 ## Verification
 
-| Local verification | Result |
+| Check | Result |
 | --- | --- |
 | Unit and browser tests | 35 unit tests and 6 Playwright tests across Chromium desktop and Firefox mobile |
-| GitHub Actions | [8 verification workflows](https://github.com/Harshad2321/OpsHub/actions) covering lint, tests, and container builds |
+| GitHub Actions | [8 passing workflows](https://github.com/Harshad2321/OpsHub/actions?query=branch%3Amain) covering lint, tests, and container builds |
+| Fresh-clone startup | Docker Compose starts with new database volumes and serves all three routes after seeding |
 | WebSocket delivery | 100 simultaneous clients received the same event, with 213 ms p95 delivery and zero disconnects |
 | MongoDB completion query | A compound index reduced documents examined from 30,000 to 60 in the synthetic benchmark |
 

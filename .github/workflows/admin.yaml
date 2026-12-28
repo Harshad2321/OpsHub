@@ -1,7 +1,7 @@
 name: admin
 on:
   push:
-    paths: ["apps/admin/**", "package*.json", ".github/workflows/admin.yaml"]
+    branches: [main]
   pull_request:
     paths: ["apps/admin/**", "package*.json", ".github/workflows/admin.yaml"]
 permissions:

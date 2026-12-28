@@ -1,7 +1,7 @@
 name: tasks
 on:
   push:
-    paths: ["services/tasks/**", "package*.json", ".github/workflows/tasks.yaml"]
+    branches: [main]
   pull_request:
     paths: ["services/tasks/**", "package*.json", ".github/workflows/tasks.yaml"]
 permissions:

@@ -33,4 +33,6 @@ In PowerShell, pipe `Get-Content -Raw scripts/benchmark-index.js` into the same 
 
 ## Container and manifest checks
 
-Docker Compose starts all six applications with PostgreSQL, MongoDB, Redis, and the local gateway. The Kubernetes reference renders six Deployments, six Services, and a TLS Ingress through Kustomize. See [Kubernetes reference](kubernetes.md) for the scope of the manifest check.
+A fresh checkout from GitHub started with only a copy of `.env.example` and `docker compose up -d --build`. The check used a separate Compose project with new volumes and an alternate localhost port so it could run alongside an existing demo. The seed command waited for the APIs and created both demo boards. All three frontend routes returned HTTP 200, and the browser suite exercised sign-in, task sync, audit delivery, analytics, and the iframe.
+
+The Kubernetes reference renders six Deployments, six Services, and a TLS Ingress through Kustomize. See [Kubernetes reference](kubernetes.md) for the scope of the manifest check.

@@ -1,7 +1,7 @@
 name: auth
 on:
   push:
-    paths: ["services/auth/**", ".github/workflows/auth.yaml"]
+    branches: [main]
   pull_request:
     paths: ["services/auth/**", ".github/workflows/auth.yaml"]
 permissions:

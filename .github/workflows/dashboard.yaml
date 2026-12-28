@@ -1,7 +1,7 @@
 name: dashboard
 on:
   push:
-    paths: ["apps/dashboard/**", "package*.json", ".github/workflows/dashboard.yaml"]
+    branches: [main]
   pull_request:
     paths: ["apps/dashboard/**", "package*.json", ".github/workflows/dashboard.yaml"]
 permissions:

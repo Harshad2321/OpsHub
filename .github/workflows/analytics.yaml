@@ -1,7 +1,7 @@
 name: analytics
 on:
   push:
-    paths: ["services/analytics/**", ".github/workflows/analytics.yaml"]
+    branches: [main]
   pull_request:
     paths: ["services/analytics/**", ".github/workflows/analytics.yaml"]
 permissions:
