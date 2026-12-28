@@ -1,0 +1,71 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tasks
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: tasks }
+  template:
+    metadata:
+      labels: { app: tasks }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: tasks
+          image: ghcr.io/harshad2321/opshub-tasks:main
+          imagePullPolicy: Always
+          ports: [{ name: http, containerPort: 3000 }]
+          securityContext:
+            runAsUser: 1000
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
+          env:
+            - name: AUTH_INTERNAL_ORIGIN
+              valueFrom:
+                configMapKeyRef: { name: opshub-config, key: AUTH_INTERNAL_ORIGIN }
+            - name: WEB_ORIGINS
+              valueFrom:
+                configMapKeyRef: { name: opshub-config, key: WEB_ORIGINS }
+            - name: MONGO_DB
+              valueFrom:
+                configMapKeyRef: { name: opshub-config, key: MONGO_DB }
+            - name: TRUST_PROXY_HOPS
+              valueFrom:
+                configMapKeyRef: { name: opshub-config, key: TRUST_PROXY_HOPS }
+            - name: MONGO_URL
+              valueFrom:
+                secretKeyRef: { name: opshub-secrets, key: MONGO_URL }
+            - name: REDIS_URL
+              valueFrom:
+                secretKeyRef: { name: opshub-secrets, key: REDIS_URL }
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef: { name: opshub-secrets, key: JWT_SECRET }
+            - name: INTERNAL_KEY
+              valueFrom:
+                secretKeyRef: { name: opshub-secrets, key: INTERNAL_KEY }
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { cpu: 1000m, memory: 384Mi }
+          startupProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 3
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket: { port: http }
+            periodSeconds: 15
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: tasks
+spec:
+  selector: { app: tasks }
+  ports: [{ name: http, port: 3000, targetPort: http }]

@@ -1,0 +1,22 @@
+name: tasks
+on:
+  push:
+    paths: ["services/tasks/**", "package*.json", ".github/workflows/tasks.yaml"]
+  pull_request:
+    paths: ["services/tasks/**", "package*.json", ".github/workflows/tasks.yaml"]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm }
+      - run: npm ci --workspace opshub-tasks
+      - run: npm run lint --workspace opshub-tasks
+      - run: npm test --workspace opshub-tasks
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tasks-coverage
+          path: services/tasks/coverage

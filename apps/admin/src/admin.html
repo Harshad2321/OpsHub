@@ -1,0 +1,97 @@
+<header class="top">
+  <a class="brand" href="/app/"><img src="mark.svg" alt=""><span>Ops<span>Hub</span></span></a>
+  <div class="top-links"><a href="/app/">Dashboard ↗</a><a href="/widget/">Widget ↗</a></div>
+  @if (user()) {<button class="top-signout" (click)="signOut()">Sign out</button>}
+</header>
+<main>
+  @if (loading()) { <p role="status">Checking your session…</p> }
+  @else if (!user()) {
+    <section class="panel signin">
+      <h1>Admin sign-in</h1><p>Use a workspace administrator account.</p>
+      <form (ngSubmit)="signIn()">
+        <label>Email address<input name="email" type="email" required autocomplete="email" [(ngModel)]="email"></label>
+        <label>Password<input name="password" type="password" required autocomplete="current-password" [(ngModel)]="password"></label>
+        @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+        <button class="primary" [disabled]="busy()">{{ busy() ? 'Signing in…' : 'Sign in' }}</button>
+      </form>
+    </section>
+  } @else if (user()?.role !== 'admin') {
+    <section class="panel signin">
+      <h1>Administrator access required</h1>
+      <p>{{ user()?.displayName }} is signed in as a {{ user()?.role }}.</p>
+      <a class="primary inline" href="/app/">Back to dashboard</a>
+    </section>
+  } @else {
+    <div class="heading"><h1>Workspace administration</h1><p>Manage access and review workspace changes.</p></div>
+    <nav aria-label="Administration">
+      <button (click)="select('users')" [attr.aria-current]="tab() === 'users' ? 'page' : null">Users</button>
+      <button (click)="select('roles')" [attr.aria-current]="tab() === 'roles' ? 'page' : null">Role permissions</button>
+      <button (click)="select('audit')" [attr.aria-current]="tab() === 'audit' ? 'page' : null">Audit log</button>
+    </nav>
+    @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+    @if (message()) { <p class="success" role="status">{{ message() }}</p> }
+    @if (tab() === 'users') {
+      @if (editing(); as target) {
+        <section class="panel edit">
+          <h2>Edit {{ target.displayName }}</h2>
+          <form (ngSubmit)="save()">
+            <label>Display name<input name="displayName" required maxlength="80" [(ngModel)]="editName"></label>
+            <label>Role<select aria-label="Role" name="role" [(ngModel)]="editRole">
+              @for (available of roles; track available) { <option [value]="available">{{ available }}</option> }
+            </select></label>
+            <label class="checkbox"><input name="active" type="checkbox" [(ngModel)]="editActive">Active account</label>
+            <div class="actions"><button type="button" (click)="editing.set(null)" [disabled]="busy()">Cancel</button>
+              <button class="primary" [disabled]="busy()">{{ busy() ? 'Saving…' : 'Save changes' }}</button></div>
+          </form>
+        </section>
+      }
+      <section class="panel table-panel">
+        <div class="table-heading">
+          <h2>Workspace users</h2>
+          <div class="filters">
+            <input aria-label="Search users" placeholder="Search users" [ngModel]="search()" (ngModelChange)="search.set($event)">
+            <select aria-label="Filter by role" [ngModel]="role()" (ngModelChange)="role.set($event)">
+              <option value="">All roles</option>
+              @for (available of roles; track available) { <option [value]="available">{{ available }}</option> }
+            </select>
+          </div>
+        </div>
+        <div class="scroll" tabindex="0" role="region" aria-label="Workspace users table">
+          <table>
+            <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+            <tbody>
+              @for (item of filtered(); track item.id) {
+                <tr><th scope="row">{{ item.displayName }}</th><td>{{ item.email }}</td><td><span class="role">{{ item.role }}</span></td>
+                  <td><span [class.active]="item.active" class="status">{{ item.active ? 'Active' : 'Inactive' }}</span></td>
+                  <td><button [attr.aria-label]="'Edit ' + item.displayName" (click)="edit(item)">Edit</button></td></tr>
+              } @empty { <tr><td colspan="5">No users match your filters.</td></tr> }
+            </tbody>
+          </table>
+        </div>
+        @if (hasMore()) { <button class="more" (click)="loadUsers(true)">Load more users</button> }
+      </section>
+    } @else if (tab() === 'roles') {
+      <section class="roles">
+        @for (available of roles; track available) {
+          <article class="panel"><h2>{{ available }}</h2><p>{{ descriptions[available] }}</p></article>
+        }
+      </section>
+    } @else {
+      <section class="panel table-panel">
+        <div class="table-heading"><div><h2>Audit log</h2><p>Latest 100 events, refreshed every 12 seconds.</p></div>
+          <button (click)="loadAudit()">Refresh</button></div>
+        <div class="scroll" tabindex="0" role="region" aria-label="Audit log table">
+          <table>
+            <thead><tr><th scope="col">Event</th><th scope="col">Item</th><th scope="col">Actor</th><th scope="col">Time</th></tr></thead>
+            <tbody>
+              @for (event of events(); track event._id) {
+                <tr><th scope="row">{{ event.action }}</th><td>{{ event.label }}</td><td>{{ event.actorName || event.actorId }}</td>
+                  <td><time [attr.datetime]="event.createdAt">{{ event.createdAt | date:'medium' }}</time></td></tr>
+              } @empty { <tr><td colspan="4">No workspace changes recorded yet.</td></tr> }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+  }
+</main>

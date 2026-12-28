@@ -1,0 +1,12 @@
+{
+  "name": "opshub",
+  "private": true,
+  "version": "1.0.0",
+  "workspaces": ["apps/*", "services/tasks"],
+  "scripts": {
+    "build": "npm run build -w @opshub/dashboard && npm run build -w @opshub/admin && npm run build -w @opshub/widget && node scripts/package-web.mjs",
+    "test:e2e": "playwright test",
+    "seed": "node scripts/seed.mjs"
+  },
+  "devDependencies": {"@playwright/test": "^1.57.0"}
+}

@@ -1,0 +1,25 @@
+name: auth
+on:
+  push:
+    paths: ["services/auth/**", ".github/workflows/auth.yaml"]
+  pull_request:
+    paths: ["services/auth/**", ".github/workflows/auth.yaml"]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/auth
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21", cache: maven }
+      - run: mvn -B -ntp checkstyle:check verify
+      - uses: actions/upload-artifact@v4
+        with:
+          name: auth-test-reports
+          path: |
+            services/auth/target/surefire-reports
+            services/auth/target/site/jacoco

@@ -1,0 +1,35 @@
+{
+  "name": "opshub-tasks",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "lint": "eslint src test",
+    "test": "node --experimental-vm-modules -e \"require('jest').run(['--runInBand', '--coverage'])\"",
+    "load": "node test/socket-load.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "express": "^5.2.1",
+    "express-rate-limit": "^8.2.1",
+    "helmet": "^8.1.0",
+    "jose": "^6.1.3",
+    "mongodb": "^6.21.0",
+    "redis": "^5.10.0",
+    "socket.io": "^4.8.3",
+    "zod": "^4.3.5"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.2",
+    "eslint": "^9.39.2",
+    "globals": "^16.5.0",
+    "jest": "^30.2.0",
+    "socket.io-client": "^4.8.3",
+    "supertest": "^7.2.2"
+  },
+  "jest": {
+    "transform": {},
+    "collectCoverageFrom": ["src/*.js"]
+  }
+}

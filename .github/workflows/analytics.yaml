@@ -1,0 +1,28 @@
+name: analytics
+on:
+  push:
+    paths: ["services/analytics/**", ".github/workflows/analytics.yaml"]
+  pull_request:
+    paths: ["services/analytics/**", ".github/workflows/analytics.yaml"]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/analytics
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: services/analytics/requirements*.txt
+      - run: python -m pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: pytest --cov=opshub --cov-report=term-missing --cov-report=xml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: analytics-coverage
+          path: services/analytics/coverage.xml

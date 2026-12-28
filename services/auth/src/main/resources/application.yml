@@ -1,0 +1,18 @@
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+spring:
+  datasource:
+    url: ${JDBC_URL}
+    username: ${PGUSER}
+    password: ${PGPASSWORD}
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+opshub:
+  jwt-key: ${JWT_SECRET}
+  signup-code: ${SIGNUP_CODE:}
+  bootstrap-email: ${ADMIN_EMAIL:}
+  bootstrap-password: ${ADMIN_PASSWORD:}
+  task-origin: ${TASK_INTERNAL_ORIGIN}
+  internal-key: ${INTERNAL_KEY}

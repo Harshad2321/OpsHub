@@ -1,0 +1,112 @@
+name: opshub
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: opshub
+      POSTGRES_USER: opshub
+      POSTGRES_PASSWORD: ${PGPASSWORD:?Copy .env.example to .env}
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U opshub -d opshub"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  mongo:
+    image: mongo:8.0
+    command: ["mongod", "--replSet", "opshub-rs", "--bind_ip_all"]
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "quit(db.hello().isWritablePrimary ? 0 : 1)"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
+  mongo-init:
+    image: mongo:8.0
+    depends_on:
+      mongo: { condition: service_started }
+    entrypoint: ["/bin/bash", "-ec"]
+    command:
+      - |
+        until mongosh --host mongo --quiet --eval 'quit(db.adminCommand({ping:1}).ok ? 0 : 1)' >/dev/null 2>&1; do sleep 2; done
+        mongosh --host mongo --quiet --eval 'try { rs.status() } catch (e) { if (e.codeName !== "NotYetInitialized") throw e; rs.initiate({_id:"opshub-rs",members:[{_id:0,host:"mongo:27017"}]}) }'
+
+  redis:
+    image: redis:7.4-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  auth:
+    build: ./services/auth
+    environment:
+      JDBC_URL: jdbc:postgresql://postgres:5432/opshub
+      PGUSER: opshub
+      PGPASSWORD: ${PGPASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      INTERNAL_KEY: ${INTERNAL_KEY:?INTERNAL_KEY is required}
+      SIGNUP_CODE: ${SIGNUP_CODE:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      TASK_INTERNAL_ORIGIN: http://tasks:3000
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  tasks:
+    build:
+      context: .
+      dockerfile: services/tasks/Dockerfile
+    environment:
+      MONGO_URL: mongodb://mongo:27017/?replicaSet=opshub-rs
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET}
+      INTERNAL_KEY: ${INTERNAL_KEY}
+      AUTH_INTERNAL_ORIGIN: http://auth:8080
+      WEB_ORIGINS: http://localhost:${OPSHUB_PORT:-8090},http://127.0.0.1:${OPSHUB_PORT:-8090}
+      TRUST_PROXY_HOPS: 1
+    depends_on:
+      mongo: { condition: service_healthy }
+      mongo-init: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  analytics:
+    build: ./services/analytics
+    environment:
+      MONGO_URL: mongodb://mongo:27017/?replicaSet=opshub-rs
+      REDIS_URL: redis://redis:6379
+      PGHOST: postgres
+      PGDATABASE: opshub
+      PGUSER: opshub
+      PGPASSWORD: ${PGPASSWORD}
+      POSTGRES_URL: ""
+      AUTH_INTERNAL_ORIGIN: http://auth:8080
+    depends_on:
+      postgres: { condition: service_healthy }
+      mongo: { condition: service_healthy }
+      mongo-init: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  dashboard:
+    build: { context: ., dockerfile: apps/dashboard/Dockerfile }
+
+  admin:
+    build: { context: ., dockerfile: apps/admin/Dockerfile }
+
+  widget:
+    build: { context: ., dockerfile: apps/widget/Dockerfile }
+
+  gateway:
+    build: ./infra/nginx
+    ports: ["127.0.0.1:${OPSHUB_PORT:-8090}:8080"]
+    depends_on: [auth, tasks, analytics, dashboard, admin, widget]
+
+volumes:
+  pg-data:
+  mongo-data:

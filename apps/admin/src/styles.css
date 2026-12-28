@@ -1,0 +1,58 @@
+@import "@fontsource-variable/inter";
+
+:root { font: 14px "Inter Variable", Inter, sans-serif; color: #202538; background: #f7f8fc; --line: #e5e8f1; --purple: #5146ba; }
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; }
+a { color: #5146ba; }
+:focus-visible { outline: 2px solid #7c70e6; outline-offset: 3px; }
+.top { background: #191d2d; color: #fff; min-height: 61px; padding: 8px clamp(12px, 4vw, 44px); display: flex; align-items: center; gap: clamp(10px, 3vw, 26px); }
+.top a { color: #f1edf9; text-decoration: none; }
+.top a:hover { text-decoration: underline; }
+.brand { display: flex; gap: 8px; align-items: center; font-size: 21px; font-weight: 760; letter-spacing: -.055em; }
+.brand > span > span { color: #f5a67e; }
+.brand img { width: 30px; height: 30px; }
+.top-links { display: flex; gap: 10px; flex-wrap: wrap; font-size: 11px; }
+.top-signout { margin-left: auto; background: #302e47; color: #fff; border-color: #514b6a; }
+main { max-width: 1250px; padding: clamp(15px, 4vw, 42px); margin: 0 auto; }
+h1, h2, p { margin: 0; }
+h1 { font-size: clamp(23px, 4vw, 34px); font-weight: 760; letter-spacing: -.055em; line-height: 1.16; }
+h2 { font-size: 16px; letter-spacing: -.02em; }
+p { color: #646f85; margin-top: 5px; line-height: 1.5; font-size: 13px; }
+.heading { margin-bottom: 20px; }
+nav { display: flex; gap: 5px; border-bottom: 1px solid var(--line); margin-bottom: 15px; overflow: auto; }
+nav button { background: transparent; border: 0; border-radius: 6px 6px 0 0; margin-bottom: 0; padding: 9px 10px; color: #545e76; white-space: nowrap; }
+nav button[aria-current] { color: #483b9f; box-shadow: inset 0 -2px var(--purple); background: #edebf9; }
+button, .inline { min-height: 33px; border: 1px solid #dfe3ef; background: #fff; border-radius: 7px; padding: 6px 10px; font: 650 12px "Inter Variable", sans-serif; color: inherit; cursor: pointer; white-space: nowrap; }
+button:hover { filter: brightness(.96); }
+button:disabled { opacity: .55; cursor: default; }
+.primary { background: var(--purple); color: #fff; border-color: var(--purple); }
+.inline { display: inline-block; text-decoration: none; margin-top: 12px; }
+.panel { background: #fff; border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
+.signin { margin: 35px auto; max-width: 430px; padding: 19px; }
+.signin form, .edit form { margin-top: 13px; display: grid; gap: 11px; align-items: end; }
+label { font-size: 12px; font-weight: 650; display: grid; gap: 5px; }
+input:not([type=checkbox]), select { min-height: 34px; border: 1px solid #dfe3ef; border-radius: 7px; padding: 6px 9px; background: #fff; color: #202538; font: 12px "Inter Variable", sans-serif; min-width: 0; }
+select { text-transform: capitalize; }
+.table-heading { padding: 12px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.filters { display: flex; gap: 6px; flex-wrap: wrap; }
+.filters input { width: min(155px, 40vw); }
+.scroll { overflow: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 580px; text-align: left; font-size: 12px; }
+thead { background: #f5f6fb; color: #555f76; }
+th, td { padding: 8px 12px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+th { font-weight: 670; }
+tbody tr:hover { background: #fbfaff; }
+.role, .status { display: inline-block; text-transform: capitalize; border-radius: 99px; padding: 3px 7px; font-size: 10px; font-weight: 670; }
+.role { color: #51469c; background: #efebfd; }
+.status { background: #edf0f7; color: #505d75; }
+.status.active { background: #e7f6ed; color: #236a47; }
+.error, .success { padding: 8px 10px; border-radius: 7px; margin: 7px 0; font-size: 12px; }
+.error { background: #fff0f2; color: #912936; }
+.success { background: #e9f7ee; color: #266243; }
+.edit { padding: 12px; margin-bottom: 11px; }
+.edit form { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+.checkbox, .actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-height: 34px; }
+.more { margin: 10px; }
+.roles { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.roles article { padding: 13px; }
+.roles h2 { text-transform: capitalize; }

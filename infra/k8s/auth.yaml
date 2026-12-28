@@ -1,0 +1,74 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: auth
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: auth }
+  template:
+    metadata:
+      labels: { app: auth }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: auth
+          image: ghcr.io/harshad2321/opshub-auth:main
+          imagePullPolicy: Always
+          ports: [{ name: http, containerPort: 8080 }]
+          securityContext:
+            runAsUser: 10001
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
+          env:
+            - name: JDBC_URL
+              valueFrom:
+                configMapKeyRef: { name: opshub-config, key: JDBC_URL }
+            - name: PGUSER
+              valueFrom:
+                configMapKeyRef: { name: opshub-config, key: PGUSER }
+            - name: TASK_INTERNAL_ORIGIN
+              valueFrom:
+                configMapKeyRef: { name: opshub-config, key: TASK_INTERNAL_ORIGIN }
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef: { name: opshub-secrets, key: PGPASSWORD }
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef: { name: opshub-secrets, key: JWT_SECRET }
+            - name: INTERNAL_KEY
+              valueFrom:
+                secretKeyRef: { name: opshub-secrets, key: INTERNAL_KEY }
+            - name: SIGNUP_CODE
+              valueFrom:
+                secretKeyRef: { name: opshub-secrets, key: SIGNUP_CODE, optional: true }
+            - name: ADMIN_EMAIL
+              valueFrom:
+                secretKeyRef: { name: opshub-secrets, key: ADMIN_EMAIL, optional: true }
+            - name: ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: opshub-secrets, key: ADMIN_PASSWORD, optional: true }
+          resources:
+            requests: { cpu: 50m, memory: 384Mi }
+            limits: { cpu: 1000m, memory: 768Mi }
+          startupProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 3
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket: { port: http }
+            periodSeconds: 15
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: auth
+spec:
+  selector: { app: auth }
+  ports: [{ name: http, port: 8080, targetPort: http }]

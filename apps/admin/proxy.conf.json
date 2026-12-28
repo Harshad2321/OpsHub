@@ -1,0 +1,1 @@
+{"/api/auth/**":{"target":"http://localhost:8080"},"/api/work/**":{"target":"http://localhost:3000"}}

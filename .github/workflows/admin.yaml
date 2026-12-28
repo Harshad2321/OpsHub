@@ -1,0 +1,23 @@
+name: admin
+on:
+  push:
+    paths: ["apps/admin/**", "package*.json", ".github/workflows/admin.yaml"]
+  pull_request:
+    paths: ["apps/admin/**", "package*.json", ".github/workflows/admin.yaml"]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm }
+      - run: npm ci --workspace @opshub/admin
+      - run: npm run lint --workspace @opshub/admin
+      - run: npm test --workspace @opshub/admin
+      - run: npm run build --workspace @opshub/admin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: admin-coverage
+          path: apps/admin/coverage

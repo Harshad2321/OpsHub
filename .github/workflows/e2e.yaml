@@ -1,0 +1,32 @@
+name: compose and browser integration
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium firefox
+      - run: cp .env.example .env
+      - run: docker compose up -d --build
+      - name: Wait for login and data services
+        run: |
+          curl --fail --silent --retry 30 --retry-all-errors --retry-delay 2 http://localhost:8090/api/work/public/status
+          curl --fail --silent --retry 30 --retry-all-errors --retry-delay 2 \
+            -H 'Content-Type: application/json' \
+            --data '{"email":"admin@opshub.test","password":"local-admin-password"}' \
+            http://localhost:8090/api/auth/login > /dev/null
+      - run: npm run seed
+      - run: npm run test:e2e
+      - if: failure()
+        run: docker compose logs --no-color
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: playwright-report, path: playwright-report }
+      - if: always()
+        run: docker compose down

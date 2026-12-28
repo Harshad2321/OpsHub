@@ -1,0 +1,23 @@
+name: widget
+on:
+  push:
+    paths: ["apps/widget/**", "package*.json", ".github/workflows/widget.yaml"]
+  pull_request:
+    paths: ["apps/widget/**", "package*.json", ".github/workflows/widget.yaml"]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm }
+      - run: npm ci --workspace @opshub/widget
+      - run: npm run lint --workspace @opshub/widget
+      - run: npm test --workspace @opshub/widget
+      - run: npm run build --workspace @opshub/widget
+      - uses: actions/upload-artifact@v4
+        with:
+          name: widget-coverage
+          path: apps/widget/coverage

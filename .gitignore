@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+target/
+.venv/
+__pycache__/
+.pytest_cache/
+.coverage
+coverage/
+playwright-report/
+test-results/
+.vercel/
+.angular/
+*.local.log
+infra/k8s/production.env

@@ -1,0 +1,23 @@
+name: dashboard
+on:
+  push:
+    paths: ["apps/dashboard/**", "package*.json", ".github/workflows/dashboard.yaml"]
+  pull_request:
+    paths: ["apps/dashboard/**", "package*.json", ".github/workflows/dashboard.yaml"]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm }
+      - run: npm ci --workspace @opshub/dashboard
+      - run: npm run lint --workspace @opshub/dashboard
+      - run: npm test --workspace @opshub/dashboard
+      - run: npm run build --workspace @opshub/dashboard
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dashboard-coverage
+          path: apps/dashboard/coverage
