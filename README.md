@@ -2,6 +2,20 @@
 
 OpsHub is an operations workspace for teams that need to triage work, coordinate handoffs, and see what changed during a shift. Boards organize tasks into Queued, In progress, In review, and Completed. The dashboard combines a shared task board, live activity, and team metrics. Administrators have a separate interface for roles, account status, and audit history.
 
+## Screenshots
+
+### Operations dashboard
+
+![OpsHub dashboard showing the fulfillment board, task priorities, and live activity](docs/screenshots/dashboard.png)
+
+### Workspace administration
+
+![OpsHub admin panel showing workspace users, their roles, and account status](docs/screenshots/admin.png)
+
+### Embeddable status widget
+
+![OpsHub widget showing today's completed task count and the iframe embed snippet](docs/screenshots/widget.png)
+
 ## Run locally
 
 Requirements are Docker Desktop with Compose and Node.js 22 or newer. Copy `.env.example` to `.env`, then run these commands from the repository root.
