@@ -1,53 +1,34 @@
-# OpsHub
+<p align="center">
+  <img src="apps/dashboard/public/mark.svg" width="52" height="52" alt="">
+</p>
 
-OpsHub is a real-time operations workspace for triaging tasks, coordinating shift handoffs, and reviewing team performance. A React dashboard, Angular admin console, and embeddable Vue widget share one local URL. Java, Node.js, and Python services communicate over REST, with Redis Pub/Sub carrying task events.
+<h1 align="center">OpsHub</h1>
 
-[Run the demo](#run-locally) · [Embed the widget](#embed-the-widget) · [Architecture](#architecture) · [Verification and benchmarks](docs/verification.md)
+<p align="center">
+  Real-time task boards, shift handoffs, and team analytics in one operations workspace.
+</p>
+
+<p align="center">
+  <a href="#run-locally">Run locally</a> ·
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#verification">Verification</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/Harshad2321/OpsHub/actions/workflows/e2e.yaml"><img src="https://github.com/Harshad2321/OpsHub/actions/workflows/e2e.yaml/badge.svg?branch=main" alt="Browser integration status"></a>
+  <a href="https://github.com/Harshad2321/OpsHub/actions/workflows/images.yaml"><img src="https://github.com/Harshad2321/OpsHub/actions/workflows/images.yaml/badge.svg?branch=main" alt="Container build status"></a>
+</p>
+
+[![OpsHub dashboard showing the fulfillment board, task priorities, and live activity](docs/screenshots/dashboard.png)](docs/screenshots/dashboard.png)
 
 ## Status
 
-The local Docker Compose build is functional and verified end to end. Public hosting is pending. GitHub is the source for the project, its screenshots, and verification results.
+The Docker Compose demo is verified end to end. Public hosting is pending.
 
-## Tech Stack
+## Run locally
 
-| Component | Language and framework | Datastore |
-| --- | --- | --- |
-| [Authentication and users](services/auth) | Java · Spring Boot, Spring Security, Tomcat | PostgreSQL + Flyway |
-| [Tasks and activity](services/tasks) | JavaScript · Node.js, Express, Socket.IO | MongoDB and Redis Pub/Sub |
-| [Analytics](services/analytics) | Python · FastAPI | PostgreSQL and MongoDB reads, Redis event subscription |
-| [Dashboard](apps/dashboard) | TypeScript · React, Tailwind CSS | Backend REST and Socket.IO |
-| [Administration](apps/admin) | TypeScript · Angular | Backend REST |
-| [Status widget](apps/widget) | TypeScript · Vue 3 | Public read-only status endpoint |
-
-## Verification
-
-| Check | Result |
-| --- | --- |
-| Unit and browser tests | 35 unit tests and 6 Playwright tests across Chromium desktop and Firefox mobile |
-| GitHub Actions | [8 passing workflows](https://github.com/Harshad2321/OpsHub/actions?query=branch%3Amain) covering lint, tests, and container builds |
-| Fresh-clone startup | Docker Compose starts with new database volumes and serves all three routes after seeding |
-| WebSocket delivery | 100 simultaneous clients received the same event, with 213 ms p95 delivery and zero disconnects |
-| MongoDB completion query | A compound index reduced documents examined from 30,000 to 60 in the synthetic benchmark |
-
-[Per-service coverage and benchmark method](docs/verification.md) · [Codex contributions and human-review status](docs/ai-contributions.md)
-
-## Screenshots
-
-### Operations dashboard
-
-![OpsHub dashboard showing the fulfillment board, task priorities, and live activity](docs/screenshots/dashboard.png)
-
-### Workspace administration
-
-![OpsHub admin panel showing workspace users, their roles, and account status](docs/screenshots/admin.png)
-
-### Embeddable status widget
-
-![OpsHub widget showing today's completed task count and the iframe embed snippet](docs/screenshots/widget.png)
-
-## Run Locally
-
-Requirements are Docker with the Compose plugin and Node.js 22 or newer. Clone the repository and copy the localhost settings before starting the stack.
+With Docker Compose and Node.js 22 or newer installed, run:
 
 ```sh
 git clone https://github.com/Harshad2321/OpsHub.git
@@ -57,21 +38,36 @@ docker compose up -d --build
 npm run seed
 ```
 
-In PowerShell, use `Copy-Item .env.example .env` for the copy step. Compose starts the services and their data stores. The seed command waits for the APIs and adds two fictional boards. Use `ADMIN_EMAIL` and `ADMIN_PASSWORD` from your copied `.env` to sign in. The local member invite is set by `SIGNUP_CODE`.
+In PowerShell, use `Copy-Item .env.example .env` for the copy step. The seed command waits for the services and adds two fictional operations boards. Sign in using `ADMIN_EMAIL` and `ADMIN_PASSWORD` from `.env`. The local member invite is set by `SIGNUP_CODE`.
 
-| Surface | Host port | Local URL | Purpose |
-| --- | ---: | --- | --- |
-| Dashboard | 8090 | [localhost:8090/app/](http://localhost:8090/app/) | Boards, task editing, activity, analytics |
-| Admin | 8090 | [localhost:8090/admin/](http://localhost:8090/admin/) | Users, role permissions, and audit log |
-| Widget | 8090 | [localhost:8090/widget/](http://localhost:8090/widget/) | Public status badge and iframe snippet |
+| Surface | Local URL | What to try |
+| --- | --- | --- |
+| **Dashboard** | [localhost:8090/app/](http://localhost:8090/app/) | Open the same board in two tabs and move a task to **Completed**. Watch it update in both tabs, then open **Insights**. |
+| **Admin** | [localhost:8090/admin/](http://localhost:8090/admin/) | Change a member's role and find the change in the audit log. |
+| **Widget** | [localhost:8090/widget/](http://localhost:8090/widget/) | Watch today's completion count and copy the iframe snippet. |
 
-For a two-session demo, sign in to the same board in two browser tabs. Move a task to Completed in one tab. The other dashboard refreshes after the WebSocket event, the widget picks up the aggregate on its next poll, and Insights shows the latest team totals. In Admin, edit a member's role and verify the change in the audit log.
+All three surfaces share port **8090**. Run `docker compose down` to stop the stack and keep its local data volumes.
 
-`docker compose down` stops OpsHub while preserving local data volumes.
+## Screenshots
 
-## Embed the widget
+<table>
+  <tr>
+    <td width="62%" valign="top">
+      <strong>Workspace administration</strong><br>
+      <a href="docs/screenshots/admin.png"><img src="docs/screenshots/admin.png" alt="Angular admin panel showing example workspace users, their roles, and account status"></a>
+      <br><sub>Manage roles and account access, and review the audit log.</sub>
+    </td>
+    <td width="38%" valign="top">
+      <strong>Embeddable status widget</strong><br>
+      <a href="docs/screenshots/widget.png"><img src="docs/screenshots/widget.png" alt="Vue widget showing today's completion count and its copyable iframe snippet"></a>
+      <br><sub>Share the daily completion count on another page.</sub>
+    </td>
+  </tr>
+</table>
 
-Open the [local widget](http://localhost:8090/widget/) and click **Copy embed code**. Paste the snippet into an HTML page or a site's custom HTML block. With Compose running, this example works in a browser on the same machine.
+### Embed the widget
+
+Click **Copy embed code** on the [widget page](http://localhost:8090/widget/) and paste the snippet into an HTML block. This example works on the same machine while Compose is running. The badge refreshes every 15 seconds and resets at midnight UTC.
 
 ```html
 <iframe
@@ -83,19 +79,17 @@ Open the [local widget](http://localhost:8090/widget/) and click **Copy embed co
 ></iframe>
 ```
 
-The badge reads only the public completion count. It refreshes every 15 seconds and resets at midnight UTC.
-
 ## Architecture
 
 ```mermaid
 flowchart LR
-    B[Browser and embedded pages] --> G[Single origin / route shell]
+    B["Browser and embedded pages"] --> G["Local route gateway :8090"]
     G --> D["/app · React + Tailwind"]
     G --> M["/admin · Angular"]
     G --> W["/widget · Vue"]
-    G -->|REST /api/auth| A[Java · Spring Boot / Tomcat]
-    G -->|REST /api/work| T[Node.js · Express / Socket.IO]
-    G -->|REST /api/analytics| P[Python · FastAPI]
+    G -->|REST /api/auth| A["Java · Spring Boot / Tomcat"]
+    G -->|REST /api/work| T["Node.js · Express / Socket.IO"]
+    G -->|REST /api/analytics| P["Python · FastAPI"]
     D <-->|WebSocket invalidation| T
     T -->|Current account and role| A
     P -->|Current account| A
@@ -109,17 +103,42 @@ flowchart LR
     P -->|Task snapshots| MG
 ```
 
-**Three backend services and three separate frontend builds.** The route shell serves the builds on the same origin. Dashboard and Administration can reuse the bearer session within the same tab. The widget has an anonymous, read-only endpoint and a separate iframe view.
+### Tech stack
 
-### Events, permissions, and metrics
+| Component | Language and framework | Data path |
+| --- | --- | --- |
+| [Auth and users](services/auth) | Java · Spring Boot, Spring Security, Tomcat | PostgreSQL and Flyway |
+| [Tasks and activity](services/tasks) | JavaScript · Node.js, Express, Socket.IO | MongoDB and Redis Pub/Sub |
+| [Analytics](services/analytics) | Python · FastAPI | PostgreSQL and MongoDB reads, Redis subscription |
+| [Dashboard](apps/dashboard) | TypeScript · React, Tailwind CSS | REST and Socket.IO |
+| [Administration](apps/admin) | TypeScript · Angular | REST |
+| [Status widget](apps/widget) | TypeScript · Vue 3 | Public read-only status endpoint |
 
-- Task and board mutations write state and activity together in a MongoDB transaction. The task service publishes pending activity to Redis and keeps the MongoDB event available for audit. Subscribers may see duplicate invalidations and recover from missed messages by reading current state. Use a MongoDB replica set.
-- User changes record an outbox row in the same Postgres transaction. Java retries delivery over authenticated internal REST. MongoDB upserts each event by the Postgres outbox ID.
-- Members read boards, create and edit tasks, and view activity and insights. Managers can also create, edit, and archive boards and archive tasks. Admins manage users and roles and view the full audit log. Account deactivation is soft delete. The service prevents removal of the last active admin.
-- JWTs expire after 15 minutes. Auth checks current account state, and Task and Analytics ask Auth to verify current privileges. Signup creates members using the shared workspace invite. Browser sessions are scoped to a tab.
-- Completion rate divides completed tasks by current tasks. Average time to close measures creation to the latest completion after reopening. Velocity groups current completed tasks across seven UTC calendar days. Archived tasks are excluded. The public widget exposes only the current day's completion count.
+<details>
+<summary>Events, permissions, and metric definitions</summary>
 
-## Testing and CI
+- Task and board mutations write state and activity in the same MongoDB transaction. The task service publishes pending events to Redis. Subscribers reload current state, which tolerates duplicate invalidations and missed messages.
+- User changes write an audit outbox row in the same PostgreSQL transaction. Auth retries delivery over internal REST, and the task service upserts events by outbox ID.
+- Members read boards and create or edit tasks. Managers also manage boards and archive tasks. Admins manage accounts and roles and can review the full audit log. The last active admin cannot be removed.
+- JWTs expire after 15 minutes. Task and Analytics verify account state through Auth. The dashboard and admin console share the same browser-tab session.
+- Completion rate uses current tasks. Time to close is measured to the latest completion after reopening. Velocity counts completed tasks across seven UTC calendar days. Archived tasks are excluded.
+
+</details>
+
+## Verification
+
+| Check | Verified result |
+| --- | --- |
+| **Automated tests** | 35 unit tests and 6 Playwright runs across Chromium desktop and Firefox mobile |
+| **GitHub Actions** | 8 workflows passed in the portfolio verification run |
+| **Fresh-clone startup** | Compose started with new database volumes and served all three routes after seeding |
+| **WebSocket fan-out** | 100 simultaneous clients, 213 ms p95 delivery, zero disconnects |
+| **MongoDB index** | Documents examined fell from 30,000 to 60 in the synthetic completion-query benchmark |
+
+[Coverage and benchmark methods](docs/verification.md) · [GitHub Actions runs](https://github.com/Harshad2321/OpsHub/actions?query=branch%3Amain) · [Kubernetes reference](docs/kubernetes.md)
+
+<details>
+<summary>Run the checks locally</summary>
 
 ```sh
 npm ci
@@ -131,6 +150,8 @@ npm run test:e2e
 npm run load -w opshub-tasks
 ```
 
-In `services/auth`, run `mvn -B checkstyle:check verify` with JDK 21. In `services/analytics`, install `requirements-dev.txt`, then run `ruff check .` and `pytest --cov=opshub`.
+Run the browser tests and socket benchmark with the seeded Compose stack running. In `services/auth`, use JDK 21 and run `mvn -B checkstyle:check verify`. In `services/analytics`, install `requirements-dev.txt`, then run `ruff check .` and `pytest --cov=opshub`.
 
-GitHub Actions runs lint and unit tests for each component, browser tests against Docker Compose, and a build check for each Dockerfile. See the [CI runs](https://github.com/Harshad2321/OpsHub/actions), [verification results](docs/verification.md), [Kubernetes architecture reference](docs/kubernetes.md), and [AI contribution record](docs/ai-contributions.md).
+</details>
+
+[MIT license](LICENSE) · [Codex contributions and human review](docs/ai-contributions.md)
